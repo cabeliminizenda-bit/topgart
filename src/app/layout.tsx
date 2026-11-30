@@ -393,6 +393,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </PostHogProvider>
         </NextIntlClientProvider>
         <GoogleAnalytics gaId={settingsMap.GOOGLE_ANALYTICS_ID} />
+        {/* Neutralize Netlify HUD / "Powered by Netlify" floating badge */}
+        <div id="nl-badge-frame" style={{ display: 'none' }} aria-hidden="true" />
       </body>
     </html>
   );

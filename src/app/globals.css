@@ -121,3 +121,20 @@ a {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Neutralize Netlify HUD / "Powered by Netlify" floating badge */
+#nl-badge-frame,
+#nl-hud-frame,
+iframe[id*="nl-badge"],
+iframe[id*="nl-hud"],
+iframe[title*="Powered by Netlify"],
+iframe[title*="Netlify"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  position: absolute !important;
+  z-index: -9999 !important;
+}
