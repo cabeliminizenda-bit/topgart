@@ -27,7 +27,11 @@ export const productCardSelect = {
 // ==========================================
 // Helper to get raw public settings (excluding all credentials, PII, and internal drafts)
 async function fetchSettings() {
-  const settingsDb = await prisma.setting.findMany();
+  const settingsDb = await prisma.setting.findMany({
+    where: {
+      key: { notIn: ['BULK_PRICE_HISTORY', 'BULK_PRICE_LAST_SNAPSHOT'] }
+    }
+  });
   return settingsDb
     .filter(s => !isSensitiveSettingKey(s.key))
     .reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);

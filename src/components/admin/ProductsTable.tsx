@@ -94,17 +94,27 @@ export default function ProductsTable({ products, categories }: { products: any[
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
       {selectedIds.length > 0 && (
-        <div className="bg-orange-50 px-6 py-3 border-b border-gray-200 flex items-center justify-between">
+        <div className="bg-orange-50 px-6 py-3 border-b border-gray-200 flex items-center justify-between gap-4 flex-wrap">
           <span className="text-sm font-medium text-orange-800">
             {selectedIds.length} ausgewählt
           </span>
-          <button
-            onClick={handleBulkDelete}
-            disabled={isLoading}
-            className="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded transition"
-          >
-            Auswahl löschen
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => router.push(`/admin/price-manager?scope=PRODUCTS&ids=${selectedIds.join(',')}`)}
+              disabled={isLoading}
+              className="text-xs bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded transition font-medium"
+            >
+              {t('bulk_price_adjust')}
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              disabled={isLoading}
+              className="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded transition"
+            >
+              Auswahl löschen
+            </button>
+          </div>
         </div>
       )}
       <table className="min-w-full divide-y divide-gray-200">
