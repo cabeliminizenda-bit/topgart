@@ -76,7 +76,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   }
 
   // SEO Fallback: If URL slug differs from canonical product slug, 301 permanent redirect
-  if (slug !== product.slug) {
+  // (compare decoded forms so "m%c2%b2" / "m%C2%B2" / "m²" are treated as identical → no redirect loop)
+  const safeDecode = (s: string) => {
+    try { return decodeURIComponent(s); } catch { return s; }
+  };
+  if (slug !== product.slug && safeDecode(slug).toLowerCase() !== safeDecode(product.slug).toLowerCase()) {
     permanentRedirect(`/produkt/${product.slug}`);
   }
 

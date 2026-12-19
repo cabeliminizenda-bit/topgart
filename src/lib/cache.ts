@@ -55,6 +55,11 @@ export const getCachedProductBySlug = async (slug: string) => {
       let decodedSlug = slug;
       try { decodedSlug = decodeURIComponent(slug); } catch (e) {}
 
+      // Robust variants for slugs containing special chars (e.g. "m²" stored as "m%c2%b2" or "m-c2-b2")
+      const rawLower = slug.toLowerCase();
+      const reencodedLower = encodeURIComponent(decodedSlug).toLowerCase();
+      const legacySanitized = reencodedLower.replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slug);
 
       let product = await prisma.product.findFirst({
@@ -65,6 +70,9 @@ export const getCachedProductBySlug = async (slug: string) => {
             { slug: encodedSlugLower },
             { slug: encodedSlugUpper },
             { slug: decodedSlug },
+            { slug: rawLower },
+            { slug: reencodedLower },
+            { slug: legacySanitized },
             ...(isUuid ? [{ id: slug }] : [])
           ]
         },
