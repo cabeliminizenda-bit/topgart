@@ -2,41 +2,11 @@
 
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { getCachedSettings } from '@/lib/cache';
 
 export async function getContactSettings() {
-  const settings = await prisma.setting.findMany({
-    where: {
-      key: {
-        in: [
-          'CONTACT_TITLE',
-          'CONTACT_TEXT',
-          'CONTACT_SLUG',
-          'CONTACT_ADDRESS',
-          'CONTACT_PHONE',
-          'CONTACT_EMAIL_DISPLAY',
-          'CONTACT_FORM_RECIPIENT',
-          'CONTACT_BOTTOM_TEXT',
-          'CONTACT_PHONE_PLACEHOLDER'
-        ]
-      }
-    }
-  });
-
-  const settingsMap = settings.reduce((acc: any, setting) => {
-    acc[setting.key] = setting.value;
-    return acc;
-  }, {});
-
-  let isAdmin = false;
-  try {
-    await requireAdmin();
-    isAdmin = true;
-  } catch {
-    isAdmin = false;
-  }
-
-  const defaultEmail = process.env.ADMIN_EMAIL || 'kontakt@topgartengeraete.de';
+  const settingsMap = await getCachedSettings();
 
   return {
     title: settingsMap.CONTACT_TITLE !== undefined ? settingsMap.CONTACT_TITLE : 'Kontakt & Impressum',
@@ -45,7 +15,7 @@ export async function getContactSettings() {
     address: settingsMap.CONTACT_ADDRESS !== undefined ? settingsMap.CONTACT_ADDRESS : 'Rosenstraße 19, 26529 Marienhafe, Deutschland',
     phone: settingsMap.CONTACT_PHONE !== undefined ? settingsMap.CONTACT_PHONE : '',
     emailDisplay: settingsMap.CONTACT_EMAIL_DISPLAY !== undefined ? settingsMap.CONTACT_EMAIL_DISPLAY : 'kontakt@topgartengeraete.de',
-    formRecipient: isAdmin ? (settingsMap.CONTACT_FORM_RECIPIENT || defaultEmail) : '',
+    formRecipient: '',
     bottomText: settingsMap.CONTACT_BOTTOM_TEXT !== undefined ? settingsMap.CONTACT_BOTTOM_TEXT : '',
     phonePlaceholder: settingsMap.CONTACT_PHONE_PLACEHOLDER !== undefined ? settingsMap.CONTACT_PHONE_PLACEHOLDER : '+49 ...'
   };
@@ -85,7 +55,9 @@ export async function updateContactSettings(data: {
       });
     }
 
+    updateTag('settings');
     revalidatePath('/contact');
+    revalidatePath('/kontakt');
     revalidatePath('/admin/pages/contact');
     
     return { success: true };

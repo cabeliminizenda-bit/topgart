@@ -18,7 +18,7 @@ type ProductReviewsProps = {
   productTitle?: string;
   reviews: Review[];
   description?: string | null;
-  isLoggedIn: boolean;
+  isLoggedIn?: boolean;
 };
 
 const Star = ({ filled = true }: { filled?: boolean }) => (
@@ -36,9 +36,11 @@ export default function ProductReviews({
   productTitle,
   reviews,
   description,
-  isLoggedIn,
+  isLoggedIn: initialIsLoggedIn = false,
 }: ProductReviewsProps) {
   const [activeTab, setActiveTab] = useState<'desc' | 'reviews'>('desc');
+  const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn);
+  const [authChecked, setAuthChecked] = useState(initialIsLoggedIn);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,6 +53,21 @@ export default function ProductReviews({
     window.addEventListener('open-product-reviews', handleOpenReviews);
     return () => window.removeEventListener('open-product-reviews', handleOpenReviews);
   }, []);
+
+  // Lazily check login state on client only when the Reviews tab is opened
+  useEffect(() => {
+    if (activeTab !== 'reviews' || authChecked) return;
+    setAuthChecked(true);
+    if (typeof document !== 'undefined' && !document.cookie.includes('sb-')) {
+      return;
+    }
+    import('@/utils/supabase/client').then(({ createClient }) => {
+      const supabase = createClient();
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (user) setIsLoggedIn(true);
+      }).catch(() => {});
+    }).catch(() => {});
+  }, [activeTab, authChecked]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

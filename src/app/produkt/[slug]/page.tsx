@@ -12,7 +12,7 @@ import { createClient } from '@/utils/supabase/server';
 import { getTranslations } from 'next-intl/server';
 import { safeJsonLd } from '@/lib/security';
 import { Metadata } from 'next';
-import { getCachedProductBySlug, getCachedSettings, getCachedRelatedProducts } from '@/lib/cache';
+import { getCachedProductBySlug, getCachedSettings, getCachedRelatedProducts, getCachedShippingZones } from '@/lib/cache';
 import { getCategoryCanonicalPath } from '@/lib/categories';
 import { SITE_URL } from '@/lib/site';
 import Image from 'next/image';
@@ -37,6 +37,8 @@ function RelatedStars({ rating }: { rating: number }) {
     </div>
   );
 }
+
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -98,23 +100,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const categoryIds = (product as any).categories?.map((c: any) => c.id) || [];
   const relatedProducts = await getCachedRelatedProducts(categoryIds, product.id);
 
-  // Lowest shipping rate for DE (default)
-  const deZone = await prisma.shippingZone.findFirst({
-    where: { name: { in: ['DE', 'Deutschland', 'Germany'] }, isActive: true },
-    include: { methods: { where: { isActive: true }, orderBy: { rate: 'asc' } } },
-  });
+  // Lowest shipping rate for DE (default) — served from 1h cache
+  const shippingZones = await getCachedShippingZones();
+  const deZone = shippingZones.find((z: any) => ['DE', 'Deutschland', 'Germany'].includes(z.name));
   const lowestShippingRate = deZone?.methods?.[0]?.rate ?? 0;
 
   // Canonical category path for SEO (Strip Category Base)
   const primaryCat = (product as any).categories?.[0];
   const primaryCatPath = primaryCat ? await getCategoryCanonicalPath(primaryCat) : null;
 
-  // Check if logged in
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const isLoggedIn = !!user;
+  // Keep product page 100% ISR-cacheable (no cookies() call on server);
+  // ProductReviews checks login state lazily on the client when the Reviews tab is opened.
+  const isLoggedIn = false;
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'Top Gartengeräte';
 
